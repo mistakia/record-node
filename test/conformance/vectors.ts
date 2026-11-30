@@ -246,7 +246,7 @@ export const heads_message_vector = {
 export const NETWORK_MESSAGE_SIZE_BOUND = 256 * 1024
 
 // F7 — §5.5.1 / §6.1.5 / §6.2.4 audio pipeline smoke. The fixture is
-// record-docs spec/fixtures/audio/chirp-10s.flac (v1.1), vendored
+// record-docs spec/fixtures/audio/chirp-10s.flac (v2.2.4), vendored
 // byte-identical; it carries no metadata, so its raw bytes are the
 // tag-stripped blob.
 export const audio_pipeline_vector = {
@@ -256,8 +256,8 @@ export const audio_pipeline_vector = {
   fingerprint:
     'AQAAO9HSRskFaTmP8EezzAze486RpyfSE7ObBPc0_DixJ9QkDfWNRM-Rf_jx46mO_kj6Bcdd7McTQvuRPjLKHKc_JD-iF19jXMV_MFHiwPlxRMqN48Fz42eO5Sc2Pxl-4eGPq4uR20JDyzjc-NjvoHkWMN-ywyfGD-mPZN7RPwBAjAUEIWIINgJwoSQilCgPmBDMeSMAEo4yQhQjUBIiBFRUVAKIAMAwgAAwSKAgBCKAAUIBIAA',
   track_id: '13f92b74d4d33accd2424b87914fbc6d087b7557fb2166330756bdcddcd8b6db',
-  audio_identity_sha256: '030b44581e3f0bc77407faaf3958de78a95b257b1475bf0a65dc4a5df45a750a',
-  audio_cid: 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH'
+  audio_identity_sha256: '675c60417ce77c611efef0ae7992f11e5add926539c1da95a47609db9adcbc2a',
+  audio_cid: 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9'
 } as const
 
 // F7 multi-block input: byte[i] = i mod 251, where import profiles diverge.
@@ -287,19 +287,19 @@ export const library_address_vector = {
 // F9 — §4.8.1 / §4.8.2 identity-library entries of the §3.4.5 test key, each
 // citing the one before. The friend library is test key k = 2's `library`.
 export const META_LOG_T0 = 1700000000000
-export const META_LOG_PIN_CID = 'bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi'
-export const META_LOG_PIN_SOURCE_CID = 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH'
+export const META_LOG_PIN_CID = 'bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi'
+export const META_LOG_PIN_SOURCE_CID = 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9'
 export const meta_log_vector = [
   { label: 'library PUT of the §3.5.1 library', signed_bytes: 682, entry_hash: 'zBwWX6yJT8sDseJEr3iaGgYqsKiejaKBizBNPiSDeoV2yXHjkXXqcHL6JYF7xqGy5m9WQT1scdXRmh3BLoq7xp8K7VLZC' },
   { label: 'link PUT of k = 2\'s library, alias friend', signed_bytes: 785, entry_hash: 'zBwWX6tGPpW4hsRc5AhPJJhFVopAeJXmjzj9zm1aXrvnoUo9XdGZ2gRiAcmSFdovBmfHnC8rc4ny59uWSrJGAz93gdT1J' },
-  { label: 'pin PUT of the §6.2.4 audio CID', signed_bytes: 719, entry_hash: 'zBwWX7isyhFyCGzkHqmj5XZ4Auq7rss84UsPqtb4LCXsJmJwschU9Nnpn9PkBkFnSNFX2dA8t55QbMFfmyNZUu1HmFkuB' },
-  { label: 'link DEL of the friend library', signed_bytes: 650, entry_hash: 'zBwWX94oXV3jxM3ZchvB6FVBDJ6va4BhRvLinaHkaMGKcTrmV5fJDYtJXFGXMxB4Sra39YT1ugrBTrWjAzKtYdTV2RRSE' },
-  { label: 'library PUT of a second own library, random discriminator', signed_bytes: 796, entry_hash: 'zBwWX6nT9Emb12f1Rxneu5RsNzeydWpBKjKeyyzrZ15CWZK1TxUEsLYh86ViLDkdXQVJRGpzhggZr3xMRF32LMHgt1Xfa' },
-  { label: 'link PUT of the second library', signed_bytes: 791, entry_hash: 'zBwWX5fV5s75PvpNVUkMnDLLyPZa6ZjX7Bn3muUZXojLYrMMyZTZNRhdkeePDfnfNLGvUiQSh91vmHfSfoF3gHPKQG3zH' },
-  { label: 'link DEL of the second library', signed_bytes: 652, entry_hash: 'zBwWX7oAf1DHnFTE7QYm6qkeuAeBjEU3D8JUGz3DjKoK5psbmpFBa2AZvBtb5TLMAhDEvtN3P1cbEzPx1Rufey7i9CFk7' },
-  { label: 'library DEL of the second library (retire)', signed_bytes: 653, entry_hash: 'zBwWX9yYbHJniPuFXdbbF2SUbXMwzr8Y5LeCCx2bd95XXerVaG48aLmv7EdPFoq8LqGSdLqHqY3TbbBKFmh5cktm6kFut' },
-  { label: 'a stray library PUT of the second library', signed_bytes: 794, entry_hash: 'zBwWX59zuffDARffT9ABnjKm5xPUgtPqQtvFbz8Ev9drgkjkymfcPaeEueMaCXpcHSF717C9hZUzYfUwtLKSv3Dxa16nk' },
-  { label: 'profile PUT with a name, a bio and the pin CID as avatar', signed_bytes: 758, entry_hash: 'zBwWX9CDL9zdEjBGKyj9XoXktTPNQSegzptAUZhajZWFGSXYQy6D91RKguCdt2rvdW9bzbP8M98C4SkZDr2YHA4kqv4eb' }
+  { label: 'pin PUT of the §6.2.4 audio CID', signed_bytes: 717, entry_hash: 'zBwWX6ZoHNcqzuDpUhN3K8pRgsJektKgyFLPWgve6jfNjQKD2iaDP8mz8UdfDfqejAgvXy1XsshSqZPb2zTxPErXV2kHs' },
+  { label: 'link DEL of the friend library', signed_bytes: 652, entry_hash: 'zBwWX9qyKBFKFKmfQj1FPSvQk9685nLpwMFsx891asioF6SuYHEfxfAKY4y4jDfksN3Bi3w2Xqxt9Dw88G2BMag6C7R4e' },
+  { label: 'library PUT of a second own library, random discriminator', signed_bytes: 794, entry_hash: 'zBwWX8TNiVhRGMQXGGFgeh6N75G4aFFz5eYzo1nknUhN2GU6qazss4xP4dTRskqyH8mEdkdycPgDjWJbEyXUMciGNXNti' },
+  { label: 'link PUT of the second library', signed_bytes: 793, entry_hash: 'zBwWX9cGRrKnDYoRr2xiBCPgb4NavtRkLTxa329Epc1auetkzBtnbfsqboZqdyBhoE1CvfYvUKQUAXnktdjzy9KaEej8W' },
+  { label: 'link DEL of the second library', signed_bytes: 652, entry_hash: 'zBwWX6tqvbnCPfwsJE9QDQcRrhcsaEoqoodU9ZFzmzvU9qNgQ1LhdfT1imJQVvvCewvASvMjdXhcugGpoR1V2f3HWoroi' },
+  { label: 'library DEL of the second library (retire)', signed_bytes: 655, entry_hash: 'zBwWX5BkN21yc4HMoi5gQDwFh2fM8aqVeiRPJgMRNPtE6mh7RnUYGdrdejhCW891pkH4AewwbnwGrNmHLKMj4Z2vsZ9QZ' },
+  { label: 'a stray library PUT of the second library', signed_bytes: 794, entry_hash: 'zBwWX5exqzGFvoARoWbGuSjZTKFQGUN85NDAJgnJQwW1s48hbrXDY89XuKJatdo7U3xgJqPJhynjyeR4dKRTtiBQVFAFC' },
+  { label: 'profile PUT with a name, a bio and the pin CID as avatar', signed_bytes: 758, entry_hash: 'zBwWX5qCEUpwJPjaMRRWp5u3ZS4efqFK9AdhfaswG7pPX6xpktNiyQJ1eb2gE4XCBiBiWrCokeMGaxdep8RE6UMDC9Lx4' }
 ] as const
 
 // F10 — §3.5.5 to §3.5.10: capability C, a label write W under it, and the

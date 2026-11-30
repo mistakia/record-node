@@ -1,7 +1,7 @@
 import { type NetworkConfig } from '#adapter/libp2p/config.ts';
 export declare const TOOL_PINS: Readonly<{
-    ffmpeg_version: "7.1.1";
-    fpcalc_version: "1.5.1";
+    ffmpeg_version: "9.1";
+    fpcalc_version: "1.6.2";
     fpcalc_algorithm: 2;
 }>;
 export interface PeerConfig {

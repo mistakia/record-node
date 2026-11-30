@@ -1,16 +1,16 @@
 #!/bin/sh
-# Installs the pinned ingest toolchain (spec §6.1.5, §6.2.4): ffmpeg 7.1.1 and
-# fpcalc 1.5.1, the versions src/ingest/toolchain.ts requires. This file is the
+# Installs the pinned ingest toolchain (spec §6.1.5, §6.2.4): ffmpeg 9.1 and
+# fpcalc 1.6.2, the versions src/ingest/toolchain.ts requires. This file is the
 # one home of the artifact pins; CI, record-app, and the canonical node's setup
 # run it rather than restating them.
 #
-# ffmpeg comes from the mwader/static-ffmpeg:7.1.1 image, index digest
-# sha256:11a44711684c0b9f754c047dcd64235b8b52deab251bd0e0a86f22faa160749c. Its
-# linux/amd64 manifest (sha256:6769881c...) has one layer, fetched here by
-# digest through the registry API, so no docker is needed. fpcalc is
+# ffmpeg comes from the mwader/static-ffmpeg:9.1 image, index digest
+# sha256:dd09509d8c2152bfa601c8c20e3dd166bde906d37951b9f7e8bbd922267f5ac9. Its
+# linux/amd64 manifest (sha256:b032f619...) has one uncompressed tar layer,
+# fetched here by digest through the registry API, so no docker is needed. fpcalc is
 # Chromaprint's release tarball. Every download and every installed binary is
 # checked by SHA-256. Upstream fpcalc has no linux-arm64 build, and no static
-# ffmpeg 7.1.1 for macOS is pinned here, so only linux x86_64 is supported.
+# ffmpeg 9.1 for macOS is pinned here, so only linux x86_64 is supported.
 #
 # Usage: cli/fetch-toolchain.sh [BIN_DIR]   install, then print BIN_DIR
 #        cli/fetch-toolchain.sh --print-bin-dir   print the default, fetch nothing
@@ -20,14 +20,14 @@
 
 set -eu
 
-FFMPEG_VERSION=7.1.1
+FFMPEG_VERSION=9.1
 FFMPEG_IMAGE=mwader/static-ffmpeg
-FFMPEG_LAYER_SHA256=a3d5cbcd66e675b1f398d56c7ca0246daa5987004395f5a8361bfacc46a00be2
-FFMPEG_SHA256=810f94020e76e2b58fb44759a322e86bea5d213ebededad7471f3a15b0bf2c5c
-FPCALC_VERSION=1.5.1
+FFMPEG_LAYER_SHA256=92b424de5640d180909a9900705ff37b58642b07685e26c5a3fdea0b455201d2
+FFMPEG_SHA256=59ff2bef3f3ccf42e30bba9af2f460e922783fe5cf615072a245566664962379
+FPCALC_VERSION=1.6.2
 FPCALC_URL="https://github.com/acoustid/chromaprint/releases/download/v$FPCALC_VERSION/chromaprint-fpcalc-$FPCALC_VERSION-linux-x86_64.tar.gz"
-FPCALC_TARBALL_SHA256=4d7433a7f778e5946d7225230681cbcd634e153316ecac87c538c33ac32387a5
-FPCALC_SHA256=085a1adf67b4a71a2e57b7b05bc425c1ea21b371b2b43049fc8ba37b53cb472b
+FPCALC_TARBALL_SHA256=c968ad4a0821592a79b158fb2e1f46cbe0a22a0a1dbc0743c67d68e75d15d2bb
+FPCALC_SHA256=4dc7e0bc8fff76d07b15fd124d1fe45ed6b08cdd4d9aa14c6948524d4d7a9d96
 
 default_bin_dir() {
   root="${RECORD_TOOLCHAIN_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/record-node/toolchain}"
@@ -64,10 +64,10 @@ if ! is_pinned "$BIN_DIR/ffmpeg" "$FFMPEG_SHA256"; then
   [ -n "$token" ] || { echo "fetch-toolchain: no registry token for $FFMPEG_IMAGE" >&2; exit 1; }
   # The bearer token goes through a header file, so it never shows in argv.
   printf 'Authorization: Bearer %s\n' "$token" > "$tmp/auth-header"
-  curl -fsSL --proto '=https' -H "@$tmp/auth-header" -o "$tmp/layer.tar.gz" \
+  curl -fsSL --proto '=https' -H "@$tmp/auth-header" -o "$tmp/layer.tar" \
     "https://registry-1.docker.io/v2/$FFMPEG_IMAGE/blobs/sha256:$FFMPEG_LAYER_SHA256"
-  echo "$FFMPEG_LAYER_SHA256  $tmp/layer.tar.gz" | sha256sum -c --quiet -
-  tar -xzf "$tmp/layer.tar.gz" -C "$tmp" ffmpeg
+  echo "$FFMPEG_LAYER_SHA256  $tmp/layer.tar" | sha256sum -c --quiet -
+  tar -xf "$tmp/layer.tar" -C "$tmp" ffmpeg
   echo "$FFMPEG_SHA256  $tmp/ffmpeg" | sha256sum -c --quiet -
   chmod 0755 "$tmp/ffmpeg"
   mv -f "$tmp/ffmpeg" "$BIN_DIR/ffmpeg"
