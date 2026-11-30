@@ -255,7 +255,7 @@ describe('data-model', () => {
 
   test('§2.8.4 [MUST] a version 1 Log DEL and Log or About envelope from a write-list key merge with no state effect', async () => {
     const { oplog } = await open_test_library({ writers: [writer] })
-    const v1 = (type: string) => ({ id: ID, timestamp: 1, v: 1, type, content: 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH' })
+    const v1 = (type: string) => ({ id: ID, timestamp: 1, v: 1, type, content: 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9' })
     const blocks = [
       forged_block(oplog.chain.address, { op: 'DEL', key: ID, value: { type: 'log', timestamp: 1 } }),
       forged_block(oplog.chain.address, { op: 'PUT', key: ID, value: v1('log') }),

@@ -3,9 +3,9 @@
 // on any other.
 import { IngestError } from '#types/ingest.ts';
 import { run_tool } from "./subprocess.js";
-export const PINNED_FFMPEG_VERSION = '7.1.1';
-export const PINNED_FPCALC_VERSION = '1.5.1';
-// A distro suffix on the pinned version (7.1.1-1ubuntu1) still matches.
+export const PINNED_FFMPEG_VERSION = '9.1';
+export const PINNED_FPCALC_VERSION = '1.6.2';
+// A distro suffix on the pinned version (9.1-1ubuntu1) still matches.
 const matches_pin = ({ found, pinned }) => found === pinned || found.startsWith(`${pinned}-`);
 const read_version = async ({ command, pattern, tool }) => {
     const { exit_code, stdout } = await run_tool({ command, args: ['-version'] });

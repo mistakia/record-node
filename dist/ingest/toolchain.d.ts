@@ -1,5 +1,5 @@
-export declare const PINNED_FFMPEG_VERSION = "7.1.1";
-export declare const PINNED_FPCALC_VERSION = "1.5.1";
+export declare const PINNED_FFMPEG_VERSION = "9.1";
+export declare const PINNED_FPCALC_VERSION = "1.6.2";
 declare const verified_toolchain_brand: unique symbol;
 export type Toolchain = {
     readonly ffmpeg_path: string;

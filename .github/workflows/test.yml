@@ -28,7 +28,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       # Protocol-bound subprocesses (spec section 6), at the versions the F7
-      # vectors were produced with: ffmpeg 7.1.1 and fpcalc 1.5.1, from the
+      # vectors were produced with: ffmpeg 9.1 and fpcalc 1.6.2, from the
       # artifacts cli/fetch-toolchain.sh pins by SHA-256. The test suite's
       # preflight refuses anything else. GITHUB_PATH carries them to the Node
       # smokes, which the bun test preload does not reach.

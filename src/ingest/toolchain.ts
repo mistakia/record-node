@@ -5,8 +5,8 @@
 import { IngestError } from '#types/ingest.ts'
 import { run_tool } from './subprocess.ts'
 
-export const PINNED_FFMPEG_VERSION = '7.1.1'
-export const PINNED_FPCALC_VERSION = '1.5.1'
+export const PINNED_FFMPEG_VERSION = '9.1'
+export const PINNED_FPCALC_VERSION = '1.6.2'
 
 declare const verified_toolchain_brand: unique symbol
 
@@ -20,7 +20,7 @@ export type Toolchain = {
   readonly [verified_toolchain_brand]: true
 }
 
-// A distro suffix on the pinned version (7.1.1-1ubuntu1) still matches.
+// A distro suffix on the pinned version (9.1-1ubuntu1) still matches.
 const matches_pin = ({ found, pinned }: { found: string, pinned: string }): boolean =>
   found === pinned || found.startsWith(`${pinned}-`)
 

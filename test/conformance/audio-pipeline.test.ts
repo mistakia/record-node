@@ -92,7 +92,7 @@ describe('F7 audio pipeline', () => {
     const track = await ingest_local_file({ file_path: f7.fixture_path, target, toolchain, timestamp: 1 })
     expect(track).toMatchObject({ track_id: f7.track_id, existing: false })
     const content = await stored_content({ target, cid: track.content_cid })
-    expect(content).toMatchObject({ hash: f7.audio_cid, size: 156783, artwork: [], resolver: [] })
+    expect(content).toMatchObject({ hash: f7.audio_cid, size: 207468, artwork: [], resolver: [] })
     for (const cid of [f7.audio_cid, track.content_cid, track.entry_hash]) {
       expect(await target.content_store.is_pinned(cid)).toBe(true)
     }
