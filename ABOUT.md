@@ -27,6 +27,8 @@ visibility_analyzed_at: '2026-10-07T01:23:26.263Z'
 
 Reference implementation of Record Protocol v2: a Node-compatible peer covering protocol core, content store, content processing, query database, HTTP and WebSocket API, and libp2p replication. The spec it conforms to is canonical in [[user:repository/active/record-docs/ABOUT.md]] (`spec/`), never restated here. Build, layout and config are in [[README.md]].
 
+**Frozen: fixes only.** record-node takes bug fixes only while the Rust node in record-rust reaches parity; new protocol features land in record-rust. The spec in record-docs is the source of truth, and the language-neutral conformance suite there defines parity. See [[user:task/record/migrate-record-to-rust-implementation.md]].
+
 ## Invariants
 
 - **Committed `dist/`.** Consumers install this package as a git dependency with install scripts disabled, so the Node build is committed. `bun run verify` runs `check:dist`, which fails when `dist/` is stale; run `bun run build` after changing `src/`.
