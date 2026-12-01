@@ -1,7 +1,8 @@
 // Node smoke for §3.4.4 verification, run with `node test/smoke/signature-node.ts`.
 // Under Node, OpenSSL does the curve arithmetic; Bun's tests only ever run
-// noble. Every verdict here must equal noble's, for the spec vectors and for
-// valid, high-S, tampered, mismatched, and malformed signatures.
+// noble. Every verdict here must equal the §3.4.4 reference, noble on
+// lowercase hex with low S, for the spec vectors and for valid, high-S,
+// uppercase, tampered, mismatched, and malformed signatures.
 
 import { strict as assert } from 'node:assert'
 import { randomBytes } from 'node:crypto'
@@ -17,8 +18,9 @@ import type { SignedEntry } from '#types/entry.ts'
 assert.equal(signature_backend, 'openssl')
 
 const noble_verdict = (entry: SignedEntry): boolean => {
+  if (!/^(?:[0-9a-f]{2})+$/.test(entry.sig)) return false
   try {
-    return secp256k1.verify(hexToBytes(entry.sig), signing_digest(entry), hexToBytes(entry.key), { format: 'der', lowS: false })
+    return secp256k1.verify(hexToBytes(entry.sig), signing_digest(entry), hexToBytes(entry.key), { format: 'der', lowS: true })
   } catch {
     return false
   }
@@ -50,7 +52,8 @@ const signed = Array.from({ length: 100 }, (_, i) => {
 for (const [i, entry] of signed.entries()) {
   const other = signed[(i + 1) % signed.length] as SignedEntry
   agree(entry, true)
-  agree({ ...entry, sig: high_s(entry.sig) }, true)
+  agree({ ...entry, sig: high_s(entry.sig) }, false)
+  agree({ ...entry, sig: entry.sig.toUpperCase() }, false)
   agree({ ...entry, clock: { ...entry.clock, time: entry.clock.time + 1000 } }, false)
   agree({ ...entry, sig: other.sig }, false)
   agree({ ...entry, key: other.key }, false)

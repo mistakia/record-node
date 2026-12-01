@@ -3,7 +3,7 @@ import { type HashedEntry } from '#entry/signed.ts';
 import type { EntryPayload } from '#types/entry.ts';
 import type { Oplog } from './dag.ts';
 declare const verified_entry_brand: unique symbol;
-export declare const VERIFICATION_RULES_VERSION = 2;
+export declare const VERIFICATION_RULES_VERSION = 3;
 export type VerifiedEntry = HashedEntry & {
     readonly operation: EntryPayload;
     readonly state_keys: readonly string[];

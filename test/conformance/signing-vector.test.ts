@@ -53,6 +53,18 @@ describe('signing-vector', () => {
     expect(f0_signed.key).toBe(validate_compressed_pubkey(TEST_PUBKEY_HEX))
   })
 
+  test('§3.4.4 [MUST] a signature in uppercase hex fails verification', () => {
+    expect(verify_entry_signature({ entry: f0_signed })).toBe(true)
+    expect(verify_entry_signature({ entry: { ...f0_signed, sig: f0_signed.sig.toUpperCase() } })).toBe(false)
+  })
+
+  test('§3.4.4 [MUST] a signature with s above half the curve order fails verification', () => {
+    const { r, s } = secp256k1.Signature.fromBytes(hexToBytes(f0_signed.sig), 'der')
+    const high_s = bytesToHex(new secp256k1.Signature(r, secp256k1.Point.CURVE().n - s).toBytes('der'))
+    expect(verify_entry_signature({ entry: f0_signed })).toBe(true)
+    expect(verify_entry_signature({ entry: { ...f0_signed, sig: high_s } })).toBe(false)
+  })
+
   test('§3.4.5 [MUST] the test-only private key k=1 is refused as a real identity', () => {
     expect(() => key_pair_from_private_key(TEST_PRIVATE_KEY)).toThrow('refused as a real identity')
   })

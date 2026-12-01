@@ -23,7 +23,7 @@ declare const verified_entry_brand: unique symbol
 // The entry block cache records the version its entries were verified under
 // (query-db/entry-blocks.ts), and an open restores them unverified only under
 // the same version, so a bump re-verifies every cached entry once.
-export const VERIFICATION_RULES_VERSION = 2
+export const VERIFICATION_RULES_VERSION = 3
 
 // An entry that passed verify_entry against a library's oplog. The oplog
 // stores nothing else. state_keys are the slots current-state resolution

@@ -16,7 +16,7 @@ import { ProtocolError } from '#types/errors.ts';
 // The entry block cache records the version its entries were verified under
 // (query-db/entry-blocks.ts), and an open restores them unverified only under
 // the same version, so a bump re-verifies every cached entry once.
-export const VERIFICATION_RULES_VERSION = 2;
+export const VERIFICATION_RULES_VERSION = 3;
 // In a labels, listens or identity library only the write list may sign,
 // which the entry alone decides; a recordstore grantee needs the causal past.
 export const check_entry = ({ hashed, chain }) => {

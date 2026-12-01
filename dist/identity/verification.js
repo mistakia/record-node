@@ -41,17 +41,23 @@ const cached_public_key = (compressed_hex) => {
 };
 // noble prehashes the digest with sha256, as node:crypto's 'sha256' does.
 const verify_native = ({ sig, digest, key }) => {
-    const compact = secp256k1.Signature.fromBytes(hexToBytes(sig), 'der').toBytes('compact');
-    return verify('sha256', digest, { key: cached_public_key(key), dsaEncoding: 'ieee-p1363' }, compact);
+    const signature = secp256k1.Signature.fromBytes(hexToBytes(sig), 'der');
+    if (signature.hasHighS())
+        return false;
+    return verify('sha256', digest, { key: cached_public_key(key), dsaEncoding: 'ieee-p1363' }, signature.toBytes('compact'));
 };
-// Any valid ECDSA signature verifies: the spec does not require low-S, so
-// rejecting high-S would split peers on an otherwise valid entry.
+// §3.4.4 accepts one encoding of a signature: lowercase hex of strict DER with
+// s at most half the curve order. Any other encoding of a valid signature
+// would hash to a twin entry with the same next, so it fails verification.
+const LOWERCASE_HEX = /^(?:[0-9a-f]{2})+$/;
 export const verify_entry_signature = ({ entry }) => {
     try {
+        if (!LOWERCASE_HEX.test(entry.sig))
+            return false;
         const digest = signing_digest(entry);
         if (native_available && is_compressed_pubkey(entry.key))
             return verify_native({ sig: entry.sig, digest, key: entry.key });
-        return secp256k1.verify(hexToBytes(entry.sig), digest, hexToBytes(entry.key), { format: 'der', lowS: false });
+        return secp256k1.verify(hexToBytes(entry.sig), digest, hexToBytes(entry.key), { format: 'der', lowS: true });
     }
     catch {
         return false;
