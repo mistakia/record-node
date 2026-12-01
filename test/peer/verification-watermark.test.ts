@@ -6,10 +6,13 @@
 // only a restore keeps it, since verification rejects it at authorisation.
 
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { secp256k1 } from '@noble/curves/secp256k1.js'
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 
 import { create_ac_chain } from '#access-control/create.ts'
 import { resolve_ac_chain } from '#access-control/resolve.ts'
 import { compute_track_id } from '#entry/id.ts'
+import { hash_signed_entry } from '#entry/signed.ts'
 import { generate_key_pair, type KeyPair } from '#identity/key-pair.ts'
 import { VERIFICATION_RULES_VERSION } from '#oplog/accept.ts'
 import { create_oplog, type Oplog } from '#oplog/dag.ts'
@@ -123,6 +126,22 @@ describe('open verification watermark', () => {
     expect(String(warnings.mock.calls[0]?.[0])).toContain('failed verification at open')
     // The walk recached what verified, under the current rules.
     expect(verified_row(db, library_address)).toEqual({ heads: JSON.stringify([honest]), rules_version: VERIFICATION_RULES_VERSION })
+  })
+
+  test('a high-S twin cached under the previous rules fails verification at open', async () => {
+    const { content_store, db, state_store, manager, reopen } = open_library_manager()
+    const writer = generate_key_pair()
+    const { chain } = await manager.create_library({ name: 'high-s', type: 'recordstore', write_keys: [writer.public_key] })
+    const honest = await manager.append({ library_address: chain.address, payload: track_put({ fingerprint: 'AQAA-honest' }), key_pair: writer })
+    const { r, s } = secp256k1.Signature.fromBytes(hexToBytes(honest.entry.sig), 'der')
+    const twin = hash_signed_entry({ ...honest.entry, sig: bytesToHex(new secp256k1.Signature(r, secp256k1.Point.CURVE().n - s).toBytes('der')) })
+    await content_store.put(twin.hash, twin.bytes)
+    create_entry_block_cache({ db }).save({ library_address: chain.address, entries: [honest, twin], heads: [honest.hash, twin.hash] })
+    await state_store.save_heads({ library_address: chain.address, heads: [honest.hash, twin.hash] })
+    db.prepare('UPDATE entry_blocks_verified SET rules_version = ?').run(VERIFICATION_RULES_VERSION - 1)
+    const { oplog } = await reopen().open_library(chain.address)
+    expect([...oplog.entries.keys()]).toEqual([honest.hash])
+    expect(String(warnings.mock.calls[0]?.[0])).toContain('failed verification at open')
   })
 
   test('a cache whose verified heads differ from the persisted heads is verified in full', async () => {
