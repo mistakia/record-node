@@ -1,15 +1,34 @@
 // PubSub over gossipsub (§5.5.1). Joins come from gossipsub subscription
 // changes; a peer leaves a topic when it unsubscribes or disconnects, which
 // gossipsub does not report as a subscription change.
+//
+// A join is reported only once this node can deliver to the peer. A remote's
+// subscription arrives on the remote's own stream, often before gossipsub has
+// negotiated and registered its outbound stream to that peer, and gossipsub
+// silently drops a publish to a peer with no registered outbound stream. Join
+// handlers publish at once (the §5.3.3 announcement, a library's heads), so a
+// join waits, per peer, until gossipsub registers that stream. After
+// OUTBOUND_STREAM_WAIT_MS it is reported anyway with a warning, so peer events
+// are never withheld, though a publish made then is still lost. Peers already
+// subscribed when this node subscribes are members without a report: this
+// node's own first publish on the topic is their announcement.
 import { notify_all } from '#fabric/pubsub.ts';
+import { SYSTEM_TIMERS } from '#replication/timers.ts';
+export const OUTBOUND_STREAM_WAIT_MS = 5_000;
+export const OUTBOUND_STREAM_POLL_MS = 50;
 const sender_of = (message) => message.type === 'signed' ? message.from.toString() : undefined;
-export const create_gossipsub_pubsub = ({ libp2p }) => {
+export const create_gossipsub_pubsub = ({ libp2p, timers = SYSTEM_TIMERS }) => {
     const gossipsub = libp2p.services.pubsub;
+    // A public field of the pinned gossipsub class that its interface omits.
+    const streams_outbound = gossipsub.streamsOutbound;
+    if (!(streams_outbound instanceof Map))
+        throw new Error('gossipsub no longer exposes streamsOutbound; the join gate needs it');
     const handlers = new Map();
     const joins = new Map();
     const leaves = new Map();
     // Topic to the remote peers known to be subscribed.
     const members = new Map();
+    const awaiting_outbound_stream = new Map();
     const add_handler = (map, topic, handler) => {
         const set = map.get(topic) ?? new Set();
         map.set(topic, set.add(handler));
@@ -23,7 +42,56 @@ export const create_gossipsub_pubsub = ({ libp2p }) => {
         set.add(peer_id);
         notify_all(joins.get(topic), peer_id);
     };
+    const stop_waiting = (peer_id) => {
+        const waiting = awaiting_outbound_stream.get(peer_id);
+        if (waiting === undefined)
+            return undefined;
+        awaiting_outbound_stream.delete(peer_id);
+        timers.clear_timeout(waiting.timer);
+        return waiting;
+    };
+    const release = (peer_id) => {
+        for (const topic of stop_waiting(peer_id)?.topics ?? [])
+            join(topic, peer_id);
+    };
+    const poll = (peer_id) => {
+        const waiting = awaiting_outbound_stream.get(peer_id);
+        if (waiting === undefined)
+            return;
+        if (streams_outbound.has(peer_id)) {
+            release(peer_id);
+        }
+        else if (timers.now() >= waiting.deadline) {
+            process.emitWarning(`no outbound gossipsub stream to ${peer_id} after ${OUTBOUND_STREAM_WAIT_MS} ms; reporting its join anyway`);
+            release(peer_id);
+        }
+        else {
+            waiting.timer = timers.set_timeout(() => { poll(peer_id); }, OUTBOUND_STREAM_POLL_MS);
+        }
+    };
+    const join_when_deliverable = (topic, peer_id) => {
+        if (members.get(topic)?.has(peer_id) === true)
+            return;
+        const waiting = awaiting_outbound_stream.get(peer_id);
+        if (waiting !== undefined) {
+            waiting.topics.add(topic);
+        }
+        else if (streams_outbound.has(peer_id)) {
+            join(topic, peer_id);
+        }
+        else {
+            awaiting_outbound_stream.set(peer_id, {
+                topics: new Set([topic]),
+                deadline: timers.now() + OUTBOUND_STREAM_WAIT_MS,
+                timer: timers.set_timeout(() => { poll(peer_id); }, OUTBOUND_STREAM_POLL_MS)
+            });
+        }
+    };
+    // A peer still awaiting its stream was never reported, so leaving emits nothing.
     const leave = (topic, peer_id) => {
+        const waiting = awaiting_outbound_stream.get(peer_id);
+        if (waiting?.topics.delete(topic) === true && waiting.topics.size === 0)
+            stop_waiting(peer_id);
         if (members.get(topic)?.delete(peer_id) !== true)
             return;
         notify_all(leaves.get(topic), peer_id);
@@ -38,13 +106,15 @@ export const create_gossipsub_pubsub = ({ libp2p }) => {
         const peer_id = detail.peerId.toString();
         for (const { topic, subscribe } of detail.subscriptions) {
             if (subscribe)
-                join(topic, peer_id);
+                join_when_deliverable(topic, peer_id);
             else
                 leave(topic, peer_id);
         }
     };
     const on_disconnect = ({ detail }) => {
         const peer_id = detail.toString();
+        // A peer awaiting its stream may be in no members set yet.
+        stop_waiting(peer_id);
         for (const topic of members.keys())
             leave(topic, peer_id);
     };
@@ -63,6 +133,11 @@ export const create_gossipsub_pubsub = ({ libp2p }) => {
         },
         unsubscribe: async (topic) => {
             handlers.delete(topic);
+            members.delete(topic);
+            for (const [peer_id, waiting] of [...awaiting_outbound_stream]) {
+                if (waiting.topics.delete(topic) && waiting.topics.size === 0)
+                    stop_waiting(peer_id);
+            }
             gossipsub.unsubscribe(topic);
         },
         publish: async (topic, data) => { await gossipsub.publish(topic, data); },
@@ -70,6 +145,8 @@ export const create_gossipsub_pubsub = ({ libp2p }) => {
         on_peer_leave: (topic, handler) => add_handler(leaves, topic, handler),
         subscribers: (topic) => gossipsub.getSubscribers(topic).map((peer) => peer.toString()),
         close: () => {
+            for (const peer_id of [...awaiting_outbound_stream.keys()])
+                stop_waiting(peer_id);
             gossipsub.removeEventListener('message', on_message);
             gossipsub.removeEventListener('subscription-change', on_subscription_change);
             libp2p.removeEventListener('peer:disconnect', on_disconnect);

@@ -26,7 +26,9 @@ export interface PubSub {
   unsubscribe: (topic: string) => Promise<void>
   // Own messages are never delivered back to the publisher.
   publish: (topic: string, data: Uint8Array) => Promise<void>
-  // A remote peer subscribed to, or left, the topic. Each returns its removal.
+  // A remote peer subscribed to, or left, the topic. A join is reported only
+  // once this node can deliver to that peer, so a handler may publish to it at
+  // once. Each returns its removal.
   on_peer_join: (topic: string, handler: PeerHandler) => () => void
   on_peer_leave: (topic: string, handler: PeerHandler) => () => void
   // The remote peers currently subscribed to the topic.
