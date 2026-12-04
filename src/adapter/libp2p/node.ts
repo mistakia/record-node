@@ -309,6 +309,60 @@ export const keep_relay_reservation = (
   libp2p.addEventListener('stop', () => { clearInterval(timer) }, { once: true })
 }
 
+interface ExpirySignal extends AbortSignal { reset: (ms?: number) => void, clear: () => void }
+interface ServerReservation { signal: ExpirySignal }
+interface ServerReservationStore {
+  reservationTtl: number
+  reservations: { get: (peer: PeerId) => ServerReservation | undefined, delete: (peer: PeerId) => void }
+  reserve: (peer: PeerId, ...rest: unknown[]) => unknown
+}
+
+// An abort signal that fires `ms` after it was made or last reset.
+const expiry_signal = (ms: number): ExpirySignal => {
+  const controller = new AbortController()
+  const signal = controller.signal as ExpirySignal
+  let timer: ReturnType<typeof setTimeout> | undefined
+  signal.reset = (after = ms) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => { controller.abort() }, after)
+    timer.unref()
+  }
+  signal.clear = () => { clearTimeout(timer) }
+  signal.reset(ms)
+  return signal
+}
+
+// A relay server's reservation lapses when its signal fires, which also cuts
+// every circuit open through it. circuit-relay-v2 4.2.13 times it with
+// retimeable-signal 1.0.1, whose reset arms each new timer with a listener
+// the next reset cannot remove, so a reservation dropped one TTL after its
+// first refresh however often its client refreshed it (canonical lost its
+// reservation for hours on 2026-12-03). Each new reservation gets a signal
+// whose reset does move its expiry, and the library's timer is disarmed
+// before anything could reset it. libp2p offers no public hook for this; a
+// circuit-relay-v2 that moves the store fails here loudly.
+export const keep_relay_reservations_to_ttl = (libp2p: RecordLibp2p) => {
+  const store = (libp2p.services as { relay?: { reservationStore?: Partial<ServerReservationStore> } }).relay?.reservationStore
+  if (typeof store?.reserve !== 'function' || typeof store.reservations?.get !== 'function' || typeof store.reservationTtl !== 'number') {
+    throw new Error('circuit-relay-v2 no longer exposes its reservation store; the relay reservation timer fix needs updating')
+  }
+  const { reservations } = store as ServerReservationStore
+  const reserve = store.reserve.bind(store)
+  store.reserve = (peer: PeerId, ...rest: unknown[]) => {
+    const known = reservations.get(peer)
+    const result = reserve(peer, ...rest)
+    const reservation = reservations.get(peer)
+    if (reservation !== undefined && reservation !== known) {
+      reservation.signal.clear()
+      reservation.signal = expiry_signal((store as ServerReservationStore).reservationTtl)
+      reservation.signal.addEventListener('abort', () => {
+        if (reservations.get(peer) === reservation) reservations.delete(peer)
+      }, { once: true })
+    }
+    return result
+  }
+}
+
 // A started Helia whose blockstore fetches from peers over bitswap unless a
 // read passes offline.
 export const create_networked_helia = async ({ blockstore, datastore, network }: {
@@ -322,6 +376,7 @@ export const create_networked_helia = async ({ blockstore, datastore, network }:
   )) as unknown as NetworkedHelia
   await helia.start()
   dial_discovered(helia.libp2p)
+  if (network.relay_server !== false) keep_relay_reservations_to_ttl(helia.libp2p)
   if (network.mode === 'relayed') {
     serve_dht_once_reachable(helia.libp2p)
     keep_relay_reservation(helia.libp2p, network.relay_address as string)

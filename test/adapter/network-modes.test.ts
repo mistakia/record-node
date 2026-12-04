@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { createServer } from 'node:net'
 
-import type { Connection, Stream } from '@libp2p/interface'
+import type { Connection, PeerId, Stream } from '@libp2p/interface'
 import { peerIdFromString } from '@libp2p/peer-id'
 import { multiaddr, type Multiaddr } from '@multiformats/multiaddr'
 
@@ -34,6 +34,12 @@ const refuses_dial = async (from: Peer, address: Multiaddr, to_peer_id: string) 
   await expect(libp2p_of(from).services.ping.ping(address)).rejects.toThrow()
   await wait_until(() => !libp2p_of(from).getConnections().some(({ remotePeer }) => remotePeer.toString() === to_peer_id))
 }
+interface ReservationStore {
+  reservationTtl: number
+  reserve: (peer: PeerId, addr: Multiaddr) => unknown
+  get: (peer: PeerId) => unknown
+}
+
 const relayed_network = (relay_address: string): Partial<NetworkConfig> => ({ ...LOOPBACK, mode: 'relayed', listen: [], relay_address })
 
 describe('network modes', () => {
@@ -179,6 +185,26 @@ describe('network modes', () => {
       stop_handler?.()
     }
   })
+
+  test('a relay keeps a reservation its client refreshes, and drops it one TTL after the last refresh', async () => {
+    // retimeable-signal 1.0.1 left each refresh's timer armed, so the relay
+    // dropped a reservation one TTL after its first refresh however often it
+    // was refreshed (canonical, 2026-12-03).
+    const relay = await peers.start({ relay_server: { allowed_peer_ids: [] } })
+    const store = (libp2p_of(relay).services as unknown as { relay: { reservationStore: ReservationStore } }).relay.reservationStore
+    store.reservationTtl = 300
+    const client = peerIdFromString((await seeded_data_dir()).peer_id)
+    const sleep = async (ms: number) => await new Promise((resolve) => setTimeout(resolve, ms))
+
+    store.reserve(client, multiaddr('/ip4/127.0.0.1/tcp/1'))
+    for (let refresh = 0; refresh < 8; refresh++) {
+      await sleep(100)
+      expect(store.get(client)).toBeDefined()
+      store.reserve(client, multiaddr('/ip4/127.0.0.1/tcp/1'))
+    }
+    await sleep(450)
+    expect(store.get(client)).toBeUndefined()
+  }, 15_000)
 
   test('a node with a peer allowlist connects to and accepts only its listed peers', async () => {
     const listed_key = await seeded_data_dir()

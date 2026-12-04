@@ -28,6 +28,7 @@ export declare const keep_relay_reservation: (libp2p: RecordLibp2p, relay_addres
     check_interval_ms?: number;
     refresh_after_ms?: number;
 }) => void;
+export declare const keep_relay_reservations_to_ttl: (libp2p: RecordLibp2p) => void;
 export declare const create_networked_helia: ({ blockstore, datastore, network }: {
     blockstore: NonNullable<HeliaInit["blockstore"]>;
     datastore: NonNullable<HeliaInit["datastore"]>;
