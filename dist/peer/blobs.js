@@ -13,7 +13,9 @@ import { ProtocolError } from '#types/errors.ts';
 import { linked_addresses, own_label_addresses } from "./ownership.js";
 import { has_item_6, stored_item_6 } from "./pins.js";
 import { effective_policy, keeps_blobs } from "./policy.js";
+import { run_bounded } from "./bounded.js";
 const RETRY_FIRST_MS = 30_000;
+const READ_CONCURRENCY = 16;
 const RETRY_MAX_MS = 30 * 60_000;
 export const create_blob_keeper = ({ context, network, timers, timeout_ms }) => {
     const { content_store, libraries, config } = context;
@@ -156,29 +158,42 @@ export const create_blob_keeper = ({ context, network, timers, timeout_ms }) => 
             ready.push(cid);
         }
     };
-    // A blob whose blocks are local is held at once; any other is fetched. The
-    // policy is read once, and a change made meanwhile wins.
+    // Each entry's stored item 6, in entry order, read with bounded concurrency.
+    // Read one at a time, every start's pass over a ~10k-entry linked library
+    // waited on the VPS's disk for minutes (2026-12-23).
+    const read_items = async (library_address, entries) => {
+        const items = new Array(entries.length);
+        await run_bounded(entries.keys(), READ_CONCURRENCY, async (index) => {
+            items[index] = await stored_item_6({ content_store, library_address, entry: entries[index] });
+        });
+        return items;
+    };
+    // A blob whose blocks are local is held at once; any other is fetched. Only
+    // an entry still current holds, and a policy change made since `asked` wins.
+    const hold_kept = async (library_address, entries, items, keeps, asked) => {
+        const handle = libraries.get(library_address);
+        if (handle === undefined || generation(library_address) !== asked)
+            return;
+        const cids = entries.flatMap((entry, index) => {
+            const item = items[index];
+            if (item === undefined || !has_item_6(entry) || handle.oplog.current.get(entry.state_keys[0]) !== entry)
+                return [];
+            return keeps({ entry, content: item.content }) ? item.blobs : [];
+        });
+        if (cids.length > 0)
+            await libraries.hold_blobs({ library_address, cids });
+        for (const cid of cids)
+            if (handle.pins.get(cid) !== true)
+                want({ cid, library_address });
+        pump();
+    };
     const keep_library_blobs = async (library_address, entries) => {
         const handle = libraries.get(library_address);
         if (handle === undefined)
             return;
         const asked = generation(library_address);
-        const keeps = keeps_blobs(context)(handle.chain);
-        for (const entry of entries) {
-            if (!has_item_6(entry) || handle.oplog.current.get(entry.state_keys[0]) !== entry)
-                continue;
-            const item = await stored_item_6({ content_store, library_address, entry });
-            if (item === undefined || !keeps({ entry, content: item.content }))
-                continue;
-            if (generation(library_address) !== asked)
-                return;
-            const cids = item.blobs;
-            await libraries.hold_blobs({ library_address, cids });
-            for (const cid of cids)
-                if (handle.pins.get(cid) !== true)
-                    want({ cid, library_address });
-        }
-        pump();
+        const current = entries.filter((entry) => has_item_6(entry) && handle.oplog.current.get(entry.state_keys[0]) === entry);
+        await hold_kept(library_address, current, await read_items(library_address, current), keeps_blobs(context)(handle.chain), asked);
     };
     const live_item_6_entries = (library_address) => [...libraries.get(library_address)?.oplog.current.values() ?? []].filter(has_item_6);
     // The avatar of the latest verified profile of a linked library's single
@@ -207,16 +222,20 @@ export const create_blob_keeper = ({ context, network, timers, timeout_ms }) => 
         pump();
     };
     // Each item 6 among the entries is released when the policy no longer
-    // keeps it, then what it keeps is held or fetched.
+    // keeps it, then what it keeps is held or fetched, from one read of each
+    // entry. A policy change made during the read wins and redecides itself.
     const redecide = async (library_address, entries, keeps) => {
-        const released = [];
-        for (const entry of entries) {
-            const item = await stored_item_6({ content_store, library_address, entry });
-            if (item !== undefined && !keeps({ entry, content: item.content }))
-                released.push(...item.blobs);
-        }
-        await libraries.release_blobs({ library_address, cids: released });
-        await keep_library_blobs(library_address, entries);
+        const asked = generation(library_address);
+        const items = await read_items(library_address, entries);
+        if (generation(library_address) !== asked)
+            return;
+        const released = entries.flatMap((entry, index) => {
+            const item = items[index];
+            return item !== undefined && !keeps({ entry, content: item.content }) ? item.blobs : [];
+        });
+        if (released.length > 0)
+            await libraries.release_blobs({ library_address, cids: released });
+        await hold_kept(library_address, entries, items, keeps, asked);
     };
     // The selective libraries whose track view reads a library's labels: the
     // library itself, or every one when it is an own label library (§4.6.1).
