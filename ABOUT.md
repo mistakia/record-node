@@ -15,11 +15,16 @@ observations:
     [declassification] Released to public (required = ∅) via base entity visibility set: Operator
     approved 2026-10-06: clean context-file tranche (classifier clean + recheck confirm), public
     tier.
+  - >-
+    [finding] 2026-12-23: in the user-base Linux workspace, `bun test` fails
+    test/fabric/wal-checkpointer.test.ts "a crash before any checkpoint keeps every committed batch"
+    on every run (WAL 0 bytes after the child exits), while CI passes it on the same commit
+    (cd50266); treat that one local red as environmental, not a regression.
 owner_identity_uri: user:identity/trashman.md
 public_read: true
 tags:
   - user:tag/record-project.md
-updated_at: '2026-10-24T17:38:13.669Z'
+updated_at: '2026-12-24T00:17:03.321Z'
 visibility_analyzed_at: '2026-10-07T01:23:26.263Z'
 ---
 
