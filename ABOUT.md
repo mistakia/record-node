@@ -20,11 +20,18 @@ observations:
     test/fabric/wal-checkpointer.test.ts "a crash before any checkpoint keeps every committed batch"
     on every run (WAL 0 bytes after the child exits), while CI passes it on the same commit
     (cd50266); treat that one local red as environmental, not a regression.
+  - >-
+    [finding] 2026-12-29 /opt/record-node/bin/yt-dlp on base-storage is pinned at 2026.08.19
+    (record-node-setup.sh YTDLP_VERSION, tracking record-resolver's src/yt-dlp.ts pin). That release
+    returned a false 'This video is not available' for 19 of 19 distinct YouTube ids that 2026.12.12
+    fetched (probed 2026-12-28 for video-acquisition-worker), so record-node's URL resolve and
+    import likely misread live videos as gone until the pin is bumped in record-resolver,
+    record-node and the setup script together.
 owner_identity_uri: user:identity/trashman.md
 public_read: true
 tags:
   - user:tag/record-project.md
-updated_at: '2026-12-24T00:17:03.321Z'
+updated_at: '2026-12-29T03:51:11.203Z'
 visibility_analyzed_at: '2026-10-07T01:23:26.263Z'
 ---
 
